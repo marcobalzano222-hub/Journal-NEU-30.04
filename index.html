@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Stoisches Tagesjournal</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: #f2ede4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 52px 24px 60px;
+      color: #2c2c2c;
+    }
+
+    .container { max-width: 700px; width: 100%; text-align: center; }
+
+    .header-symbol { font-size: 32px; margin-bottom: 14px; opacity: 0.38; }
+
+    h1 {
+      font-size: 24px; font-weight: normal; letter-spacing: 0.14em;
+      text-transform: uppercase; color: #2c2c2c; margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 13px; color: #999; letter-spacing: 0.07em;
+      margin-bottom: 36px; font-style: italic;
+    }
+
+    .date-display { font-size: 16px; color: #666; margin-bottom: 32px; letter-spacing: 0.04em; }
+
+    .mode-toggle {
+      display: flex; justify-content: center; gap: 0;
+      margin: 0 auto 36px; border: 1px solid #ccc;
+      border-radius: 3px; overflow: hidden; max-width: 420px;
+    }
+
+    .mode-btn {
+      flex: 1; background: transparent; border: none;
+      padding: 14px 12px; font-size: 11px; font-family: 'Georgia', serif;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: pointer; color: #aaa; transition: background 0.2s, color 0.2s;
+    }
+
+    .mode-btn.active { background: #2c2c2c; color: #f2ede4; }
+    .mode-btn:not(:last-child) { border-right: 1px solid #ccc; }
+
+    .preview-card {
+      background: #faf7f2; border: 1px solid #ddd; border-radius: 3px;
+      padding: 48px 56px; text-align: left; margin-bottom: 36px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.05);
+    }
+
+    .doc-mode-label {
+      font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
+      color: #c8a96e; margin-bottom: 4px; font-style: italic;
+    }
+
+    .doc-date {
+      font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+      color: #bbb; margin-bottom: 5px;
+    }
+
+    .doc-weekday {
+      font-size: 24px; font-weight: normal; font-style: italic;
+      color: #2c2c2c; letter-spacing: 0.03em; margin-bottom: 20px;
+    }
+
+    .divider { border: none; border-top: 1px solid #e0d8cc; margin: 0 0 20px; }
+
+    .mantra {
+      font-size: 11px; font-style: italic; color: #aaa;
+      letter-spacing: 0.06em; text-align: center; margin-bottom: 28px;
+    }
+
+    .section-label {
+      font-size: 8px; letter-spacing: 0.2em; text-transform: uppercase;
+      color: #ccc; margin-bottom: 24px;
+    }
+
+    .question-block {
+      margin-bottom: 10px; padding-bottom: 18px;
+      border-bottom: 1px dashed #e8e0d0;
+    }
+
+    .question-block:last-of-type { border-bottom: none; }
+
+    .question-num {
+      font-size: 9px; color: #c8a96e; letter-spacing: 0.1em;
+      font-style: italic; margin-bottom: 5px; display: block;
+    }
+
+    .question-text {
+      font-size: 13px; color: #333; line-height: 1.75;
+      padding-left: 14px; border-left: 1.5px solid #c8b99a; margin-bottom: 6px;
+    }
+
+    .space-label {
+      font-size: 8px; color: #ddd; letter-spacing: 0.14em;
+      text-transform: uppercase; padding-left: 14px; display: block;
+    }
+
+    .space-indicator {
+      height: 60px; margin-left: 14px; border: 1px dashed #eee;
+      border-radius: 2px; margin-top: 6px;
+    }
+
+    .quote-block {
+      margin-top: 24px; padding-top: 18px; border-top: 1px solid #e8e2d8;
+      font-size: 11px; font-style: italic; color: #aaa;
+      text-align: center; line-height: 1.85;
+    }
+
+    .quote-author {
+      font-style: normal; font-size: 9px; letter-spacing: 0.12em;
+      color: #ccc; margin-top: 5px; display: block;
+    }
+
+    .actions { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+
+    .btn-export {
+      background: #2c2c2c; color: #f2ede4; border: none;
+      padding: 18px 52px; font-size: 12px; font-family: 'Georgia', serif;
+      letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer;
+      border-radius: 2px; width: 100%; max-width: 340px; transition: background 0.2s;
+    }
+
+    .btn-export:active { background: #444; }
+
+    .btn-refresh {
+      background: transparent; color: #aaa; border: 1px solid #ccc;
+      padding: 12px 32px; font-size: 11px; font-family: 'Georgia', serif;
+      letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
+      border-radius: 2px; width: 100%; max-width: 340px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .btn-refresh:active { color: #555; border-color: #999; }
+
+    .footer { margin-top: 36px; font-size: 11px; color: #bbb; letter-spacing: 0.05em; font-style: italic; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header-symbol" id="modeSymbol">☀</div>
+  <h1>Stoisches Tagesjournal</h1>
+  <p class="subtitle">Tägliche Reflexion · Innere Freiheit</p>
+  <div class="date-display" id="todayDisplay"></div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btnMorning" onclick="setMode('morning')">☀ Morgen</button>
+    <button class="mode-btn" id="btnEvening" onclick="setMode('evening')">☽ Abend</button>
+    <button class="mode-btn" id="btnSelf" onclick="setMode('self')">◇ Ich</button>
+  </div>
+
+  <div class="preview-card">
+    <div class="doc-mode-label" id="prev-mode-label">Morgenreflexion</div>
+    <div class="doc-date" id="prev-date"></div>
+    <div class="doc-weekday" id="prev-weekday"></div>
+    <hr class="divider">
+    <div class="mantra" id="prev-mantra"></div>
+    <div class="section-label" id="prev-section-label">Fragen für den Morgen</div>
+
+    <div class="question-block">
+      <span class="question-num">I.</span>
+      <div class="question-text" id="q1-text"></div>
+      <span class="space-label">Deine Gedanken</span>
+      <div class="space-indicator"></div>
+    </div>
+    <div class="question-block">
+      <span class="question-num">II.</span>
+      <div class="question-text" id="q2-text"></div>
+      <span class="space-label">Deine Gedanken</span>
+      <div class="space-indicator"></div>
+    </div>
+    <div class="question-block">
+      <span class="question-num">III.</span>
+      <div class="question-text" id="q3-text"></div>
+      <span class="space-label">Deine Gedanken</span>
+      <div class="space-indicator"></div>
+    </div>
+
+    <div class="quote-block">
+      <span id="quote-text"></span>
+      <span class="quote-author" id="quote-author"></span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-export" onclick="exportPDF()">PDF exportieren</button>
+    <button class="btn-refresh" onclick="regenerate()">↺ Neue Fragen</button>
+  </div>
+
+  <div class="footer">Öffne das PDF in Dateien · Markup · Apple Pencil</div>
+</div>
+
+<script>
+const { jsPDF } = window.jspdf;
+
+/* ── FRAGEN ────────────────────────────────────────────────────────────── */
+
+const QUESTIONS_MORNING = [
+  "Was ist meine wichtigste Absicht für den heutigen Tag – und warum?",
+  "Welche Tugend möchte ich heute bewusst leben: Weisheit, Gerechtigkeit, Tapferkeit oder Mäßigung?",
+  "Was könnte mir heute begegnen, das mich herausfordert – und wie will ich darauf reagieren?",
+  "Wofür bin ich heute dankbar, noch bevor der Tag begonnen hat?",
+  "Was wäre, wenn ich heute vollkommen im Einklang mit meinen Werten handelte?",
+  "Welche Erwartungen trage ich in diesen Tag, die ich besser loslassen sollte?",
+  "Was ist das Schlimmste, das heute passieren könnte – und wie klein ist es wirklich?",
+  "Welchem Menschen möchte ich heute etwas Gutes tun – ohne Gegenleistung?",
+  "Wie werde ich heute mit meiner Zeit umgehen? Was verdient wirklich Aufmerksamkeit?",
+  "Was liegt heute in meiner Macht – und was muss ich loslassen?",
+  "Welche schlechte Gewohnheit möchte ich heute ablegen – auch wenn es nur für diesen Tag ist?",
+  "Wie kann ich heute ein besserer Freund, Partner, Sohn oder Mensch sein?",
+  "Was würde mein weisestes Ich mir für diesen Tag wünschen?",
+  "Welchen Moment des heutigen Tages möchte ich bewusst erleben – statt ihn zu überstehen?",
+  "Was ist die eine Sache, die, wenn ich sie heute tue, alles andere leichter macht?",
+  "Wie steht es um meine Gesundheit – körperlich, geistig, seelisch? Was braucht Fürsorge?",
+  "Was wäre, wenn dieser Tag mein letzter wäre? Wie würde ich ihn beginnen?",
+  "Welche Angst versucht mich heute zurückzuhalten – und was wäre, wenn ich ihr trotzdem entgegenträte?",
+  "Was ist meine Rolle in der Welt heute – und lebe ich ihr gerecht?",
+  "Wie kann ich heute ruhiger, klarer und aufmerksamer sein als gestern?",
+  "Was hält mich davon ab, vollständig im Moment zu leben – und kann ich es heute ändern?",
+  "Wem gegenüber bin ich heute in der Schuld – durch Aufmerksamkeit, Ehrlichkeit oder Dankbarkeit?",
+  "Was soll der heutige Tag über meinen Charakter sagen, wenn er zu Ende ist?",
+  "Welche Stimme höre ich morgens zuerst – Vernunft oder Angst – und welcher will ich folgen?",
+  "Was brauche ich heute weniger: Ablenkung, Urteil, Eile oder Selbstkritik?",
+  "Was würde Seneca, Marc Aurel oder Epiktet mir heute raten, bevor ich das Haus verlasse?",
+  "Welche Gewohnheit bringt mich heute meinem besten Selbst näher – und lebe ich sie?",
+  "Was ist meine Absicht für meine Gesundheit heute – Bewegung, Schlaf, Ernährung, Stille?",
+  "Was ist das Wertvollste, das ich heute in die Welt bringen kann?",
+  "Welche Begegnung könnte heute bedeutsam werden – und bin ich dafür offen?",
+  "Wie möchte ich mich heute fühlen – und was kann ich dafür tun?",
+  "Was ist heute meine Priorität – wirklich, wenn ich ehrlich bin?",
+  "Welche Unterstützung brauche ich heute – und traue ich mich, sie zu suchen?",
+  "Was sind meine Träume und Ziele – arbeite ich heute auf sie hin?",
+  "Wofür brenne ich – und darf ich das heute spüren?",
+  "Was ist mir wirklich wichtig – und lebe ich danach?",
+  "Was muss ich tun, um meinen Zielen heute einen Schritt näher zu kommen?",
+  "Welche Gewohnheit möchte ich diese Woche aufbauen oder ablegen?",
+  "Zu welcher Person möchte ich werden – und zeigt mein Handeln heute in diese Richtung?",
+  "Was sind meine kurzfristigen Ziele – und was tue ich heute dafür?",
+  "Was verursacht mir Stress – und was liegt davon in meiner Macht?"
+];
+
+const QUESTIONS_EVENING = [
+  "Was habe ich heute gut gemacht – wirklich ehrlich betrachtet?",
+  "Wo bin ich heute hinter meinen Werten zurückgeblieben – und was zeigt mir das?",
+  "Habe ich heute so gehandelt, wie ich es von einem weisen Menschen erwarten würde?",
+  "Was habe ich heute gelernt – über die Welt, über andere oder über mich selbst?",
+  "Welche Emotion hat mich heute am stärksten bewegt – und was steckt darunter?",
+  "Habe ich heute meine Zeit mit dem verbracht, was wirklich wichtig ist?",
+  "War ich heute gerecht zu anderen – und zu mir selbst?",
+  "Was hat mich heute innerlich beunruhigt – und wie hätte ich gelassener reagieren können?",
+  "Welchen Moment des heutigen Tages möchte ich festhalten – und warum?",
+  "Was würde ich heute anders machen, wenn ich es wiederholen könnte?",
+  "Habe ich heute meinen Körper, meinen Geist und meine Seele gepflegt?",
+  "Welche Begegnung hat mich heute bereichert – habe ich ihr genug Aufmerksamkeit geschenkt?",
+  "Habe ich mich heute von äußerem Urteil leiten lassen, oder von meinem inneren Kompass?",
+  "Was hat mir heute Freude gemacht – habe ich sie wirklich bemerkt?",
+  "Wo war ich heute ungeduldig, ungerecht oder unaufmerksam – was hätte es gebraucht?",
+  "Was wollte ich heute loslassen – ist es mir gelungen?",
+  "Habe ich heute die Stille gesucht – einen Moment echter innerer Ruhe?",
+  "Habe ich heute jemanden aufrichtig unterstützt, ohne eine Gegenleistung zu erwarten?",
+  "Was gibt meinem Leben Bedeutung – und habe ich heute dafür gelebt?",
+  "Habe ich heute mein Bestes gegeben – oder mich mit weniger zufriedengegeben?",
+  "Was halte ich in meinem Herzen fest, das ich loslassen sollte?",
+  "Wie nah war ich heute meinem idealen Selbst – und was hat mich davon ferngehalten?",
+  "Welche Beziehung verdient morgen mehr Aufmerksamkeit und Pflege?",
+  "Was ist das eine Ding, das ich morgen besser machen möchte – ganz konkret?",
+  "War ich heute dankbar – oder habe ich das Gute im Alltag übersehen?",
+  "Habe ich heute auf meinen Körper gehört – seinen Schlaf, seinen Hunger, seine Erschöpfung?",
+  "Was hat mir der heutige Tag über meinen Charakter gezeigt?",
+  "Welches Gespräch hat mich heute am meisten beschäftigt – und warum?",
+  "Was war das Geschenk dieses Tages – auch wenn es sich nicht so angefühlt hat?",
+  "Wie werde ich morgen besser sein – als Mensch, nicht nur als Funktionsträger?",
+  "Wie habe ich mich heute gefühlt – wirklich, von Morgen bis Abend?",
+  "Was ist heute gut gelaufen – auch wenn es Kleinigkeiten waren?",
+  "Was konnte ich heute lernen – über mich, andere oder die Welt?",
+  "Was war heute herausfordernd – und was zeigt mir das über mich?",
+  "Was hat mich heute glücklich gemacht – habe ich es bemerkt?",
+  "Was mag ich heute an mir selbst – ohne Einschränkung?",
+  "Was ist diese Woche gut gelaufen – und erkenne ich das wirklich an?",
+  "Was kann ich aus dieser Woche lernen und mit in die nächste nehmen?",
+  "Wofür bin ich diese Woche am dankbarsten?",
+  "An welchen Gewohnheiten habe ich diese Woche gearbeitet – und was zeigt das?",
+  "Worauf freue ich mich nächste Woche – was gibt mir Vorfreude?",
+  "Wem fühle ich mich verbunden – und habe ich das heute gespürt?",
+  "Was verursacht mir Stress – und was liegt davon in meiner Macht?",
+  "Was sind meine langfristigen Ziele – lebe ich heute in ihrer Richtung?",
+  "Wie sieht meine ideale Lebensvision aus – und wie weit bin ich heute davon entfernt?"
+];
+
+const QUESTIONS_SELF = [
+  "Wie fühle ich mich im Moment – wirklich, wenn ich ehrlich bin?",
+  "Was brauche ich mehr in meinem Leben?",
+  "Was würde mich jetzt gerade glücklich machen?",
+  "Was läuft gut in meinem Leben – und erkenne ich das auch an?",
+  "Wofür bin ich dankbar? Liste mindestens 10 Dinge.",
+  "Wann habe ich diese Woche Freude erlebt – in welchem Moment genau?",
+  "Welche kleinen Erfolge und Siege hatte ich diese Woche?",
+  "Was belastet mich gerade – und warum hat es so viel Gewicht?",
+  "Was sind im Moment meine wirklichen Prioritäten?",
+  "Was liebe ich an mir selbst – ohne Einschränkung?",
+  "Wer bedeutet mir die Welt – und habe ich es ihnen gesagt?",
+  "Wenn ich der Welt eine einzige Botschaft mitgeben könnte – welche wäre es?",
+  "Welchen Rat würde ich meinem jüngeren Ich geben – und folge ich ihm heute selbst?",
+  "Welche Lektion habe ich diese Woche gelernt?",
+  "Wenn ich alle Zeit der Welt hätte – was würde ich zuerst tun?",
+  "Was raubt mir Energie? Wie kann ich das reduzieren oder loslassen?",
+  "Wie sieht mein idealer Morgen aus – wenn ich ihn frei gestalten könnte?",
+  "Wie sieht mein idealer Tag aus – von Anfang bis Ende?",
+  "Was lässt mich lebendig fühlen? Wann habe ich mich zuletzt wirklich lebendig gefühlt?",
+  "Was oder wer inspiriert mich am meisten – und warum zieht mich das an?",
+  "Woher stammt mein tiefster Schmerz? Was müsste passieren, damit ich heile?",
+  "Was sind meine wahren Stärken – worin bin ich wirklich gut?",
+  "Was wollte ich schon immer tun, habe mich aber nie getraut?",
+  "Was würde ich gerne lernen – wenn Scheitern keine Rolle spielte?",
+  "Welche Hobbys würde ich gerne ausprobieren?",
+  "Wo würde ich in meinem idealen Leben wohnen wollen?",
+  "Wohin möchte ich in den nächsten 5 Jahren reisen?",
+  "Was kann ich konkret tun, um besser für mich zu sorgen?",
+  "Wann habe ich etwas geschafft, von dem ich dachte, dass ich es nicht kann?",
+  "Was soll am Ende meines Lebens meine Hinterlassenschaft sein?"
+];
+
+/* ── MANTRAS ───────────────────────────────────────────────────────────── */
+
+const MANTRAS_MORNING = [
+  "Amor fati — Liebe dein Schicksal",
+  "Per aspera ad astra — Durch Mühsal zu den Sternen",
+  "Recede in te ipse — Ziehe dich in dich selbst zurück",
+  "Sustine et abstine — Ertrage und enthalte dich",
+  "Omnia aliena sunt, tempus tantum nostrum est — Nur die Zeit gehört uns",
+  "Dum spiro, spero — Solange ich atme, hoffe ich",
+  "Fac ergo quod natura nunc exigit — Tu, was die Natur jetzt von dir fordert",
+  "Incipit vita nova — Ein neues Leben beginnt",
+  "Nusquam est qui ubique est — Wer überall ist, ist nirgends",
+  "Hoc primum philosophia promittit — Die Weisheit verheißt vor allem: innere Freiheit"
+];
+
+const MANTRAS_EVENING = [
+  "Memento mori — Bedenke, dass du sterblich bist",
+  "Summum bonum — Das höchste Gut liegt in dir",
+  "Omnia, Lucili, aliena sunt — Alles ist geliehen, Freund",
+  "Dum differtur vita transcurrit — Während wir zögern, vergeht das Leben",
+  "Finis coronat opus — Das Ende krönt das Werk",
+  "Tranquillitas animi — Die Ruhe der Seele",
+  "Consummatum est — Es ist vollbracht",
+  "Recede in te ipse — Kehre in dich selbst zurück",
+  "Nox est perpetua una dormienda — Die lange Nacht kommt für uns alle",
+  "Quod nusquam est, ubique est — Was nirgends ist, ist überall"
+];
+
+const MANTRAS_SELF = [
+  "Nosce te ipsum — Erkenne dich selbst",
+  "Esse quam videri — Sein, nicht scheinen",
+  "Dum vivimus, vivamus — Solange wir leben, lasst uns leben",
+  "Mens sana in corpore sano — Ein gesunder Geist in einem gesunden Körper",
+  "Fac quod facis — Tu, was du tust – ganz",
+  "Ipse se respicere — In sich selbst schauen",
+  "Vita brevis, ars longa — Das Leben ist kurz, die Kunst ist lang",
+  "Ad meliora — Hin zu Besserem",
+  "In medio stat virtus — In der Mitte liegt die Tugend",
+  "Carpe diem — Nutze den Tag"
+];
+
+/* ── ZITATE ────────────────────────────────────────────────────────────── */
+
+const QUOTES = [
+  { text: "Nicht die Dinge selbst beunruhigen die Menschen, sondern die Vorstellungen, die sie davon haben.", author: "Epiktet" },
+  { text: "Das Glück liegt in uns, das Unglück entsteht durch uns.", author: "Marc Aurel" },
+  { text: "Verliere keine Zeit mit Dingen, die du nicht kontrollieren kannst.", author: "Epiktet" },
+  { text: "Der Weise lebt, solange er soll, nicht solange er kann.", author: "Seneca" },
+  { text: "Es ist genug zu tun, was die Natur verlangt – und das liegt in dir.", author: "Marc Aurel" },
+  { text: "Wer sich selbst beherrscht, ist mächtiger als der, der Städte erobert.", author: "Seneca" },
+  { text: "Wir leiden mehr in der Vorstellung als in der Wirklichkeit.", author: "Seneca" },
+  { text: "Der Mensch ist frei, sobald er es will.", author: "Epiktet" },
+  { text: "Alles Fremde zieht herab, nur das Eigene hebt uns auf.", author: "Marc Aurel" },
+  { text: "Was dich stört, das kommt von innen, nicht von außen.", author: "Marc Aurel" },
+  { text: "Kein Mensch ist unglücklich, außer durch seine eigene Schuld.", author: "Epiktet" },
+  { text: "Das Leben ist kurz – nutze es, bevor es dir entgleitet.", author: "Seneca" },
+  { text: "Das Hindernis auf dem Weg ist der Weg.", author: "Marc Aurel" },
+  { text: "Wenn es eine Lösung gibt, warum sorge dich? Gibt es keine – warum sorge dich?", author: "Epiktet" },
+  { text: "Lebe so, dass du dem Tod begegnen kannst, wann immer er kommt.", author: "Seneca" },
+  { text: "Fange an, mutig zu sein – der Rest wird folgen.", author: "Seneca" },
+  { text: "Denke daran, wie oft du dasselbe gesehen hast. Halte Maß in allem.", author: "Marc Aurel" },
+  { text: "Niemals geht alles verloren, solange der innere Mensch unversehrt bleibt.", author: "Seneca" },
+  { text: "Gib nicht auf, was noch nicht verloren ist.", author: "Marc Aurel" },
+  { text: "Sorge dich nicht um das Urteil anderer – das liegt nicht in deiner Macht.", author: "Epiktet" }
+];
+
+/* ── HELPERS ───────────────────────────────────────────────────────────── */
+
+const WEEKDAYS = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+const MONTHS   = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+
+let currentMode = 'morning';
+let currentData = null;
+
+function seededRandom(seed) {
+  let s = seed >>> 0;
+  return function() {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function generateData(mode) {
+  const now = new Date();
+  const dateSeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+  const modeSeed = mode === 'morning' ? 0 : mode === 'evening' ? 500000 : 999999;
+  const rand = seededRandom(dateSeed + modeSeed + Math.floor(Math.random() * 9999));
+
+  const pool    = mode === 'morning' ? QUESTIONS_MORNING : mode === 'evening' ? QUESTIONS_EVENING : QUESTIONS_SELF;
+  const mantras = mode === 'morning' ? MANTRAS_MORNING   : mode === 'evening' ? MANTRAS_EVENING   : MANTRAS_SELF;
+
+  const shuffled = [...pool].sort(() => rand() - 0.5);
+
+  return {
+    mode,
+    weekday: WEEKDAYS[now.getDay()],
+    dateStr: `${now.getDate()}. ${MONTHS[now.getMonth()]} ${now.getFullYear()}`,
+    q1: shuffled[0],
+    q2: shuffled[1],
+    q3: shuffled[2],
+    mantra: mantras[Math.floor(rand() * mantras.length)],
+    quote:  QUOTES[Math.floor(rand() * QUOTES.length)]
+  };
+}
+
+function render(d) {
+  const labels = {
+    morning: { symbol: '☀', mode: 'Morgenreflexion',  section: 'Fragen für den Morgen' },
+    evening: { symbol: '☽', mode: 'Abendrückblick',   section: 'Fragen für den Abend'  },
+    self:    { symbol: '◇', mode: 'Selbsterkundung',   section: 'Fragen an mich selbst' }
+  };
+  const L = labels[d.mode];
+  document.getElementById('modeSymbol').textContent        = L.symbol;
+  document.getElementById('todayDisplay').textContent      = `${d.weekday}, ${d.dateStr}`;
+  document.getElementById('prev-mode-label').textContent   = L.mode;
+  document.getElementById('prev-section-label').textContent = L.section;
+  document.getElementById('prev-date').textContent         = d.dateStr.toUpperCase();
+  document.getElementById('prev-weekday').textContent      = d.weekday;
+  document.getElementById('prev-mantra').textContent       = `— ${d.mantra} —`;
+  document.getElementById('q1-text').textContent           = d.q1;
+  document.getElementById('q2-text').textContent           = d.q2;
+  document.getElementById('q3-text').textContent           = d.q3;
+  document.getElementById('quote-text').textContent        = `»${d.quote.text}«`;
+  document.getElementById('quote-author').textContent      = `— ${d.quote.author}`;
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  ['morning','evening','self'].forEach(m => {
+    document.getElementById('btn' + m.charAt(0).toUpperCase() + m.slice(1))
+      .classList.toggle('active', m === mode);
+  });
+  currentData = generateData(mode);
+  render(currentData);
+}
+
+function regenerate() {
+  currentData = generateData(currentMode);
+  render(currentData);
+}
+
+/* ── PDF EXPORT ────────────────────────────────────────────────────────── */
+
+function exportPDF() {
+  const d = currentData;
+  const pdfLabels = {
+    morning: { mode: 'MORGENREFLEXION',  section: 'FRAGEN FÜR DEN MORGEN',   tag: 'Morgen' },
+    evening: { mode: 'ABENDRÜCKBLICK',   section: 'FRAGEN FÜR DEN ABEND',    tag: 'Abend'  },
+    self:    { mode: 'SELBSTERKUNDUNG',  section: 'FRAGEN AN MICH SELBST',   tag: 'Ich'    }
+  };
+  const L = pdfLabels[d.mode];
+
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  const W = 210, H = 297, ml = 30, mr = 30, mt = 28;
+  const contentW = W - ml - mr;
+
+  // Background
+  doc.setFillColor(251, 248, 243);
+  doc.rect(0, 0, W, H, 'F');
+
+  // Top rule
+  doc.setDrawColor(195, 178, 152);
+  doc.setLineWidth(0.4);
+  doc.line(ml, mt, W - mr, mt);
+
+  let y = mt + 8;
+
+  // Mode label
+  doc.setFont('times', 'italic');
+  doc.setFontSize(8);
+  doc.setTextColor(195, 158, 95);
+  doc.text(L.mode, ml, y, { charSpace: 2 });
+  y += 6;
+
+  // Date
+  doc.setFont('times', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(175, 163, 145);
+  doc.text(d.dateStr.toUpperCase(), ml, y, { charSpace: 1.2 });
+  y += 8;
+
+  // Weekday
+  doc.setFont('times', 'italic');
+  doc.setFontSize(27);
+  doc.setTextColor(40, 38, 35);
+  doc.text(d.weekday, ml, y);
+  y += 5;
+
+  // Rule
+  doc.setDrawColor(210, 195, 170);
+  doc.setLineWidth(0.2);
+  doc.line(ml, y, W - mr, y);
+  y += 8;
+
+  // Mantra
+  doc.setFont('times', 'italic');
+  doc.setFontSize(9);
+  doc.setTextColor(162, 148, 126);
+  doc.text(`— ${d.mantra} —`, W / 2, y, { align: 'center', charSpace: 0.5 });
+  y += 10;
+
+  // Section label
+  doc.setFont('times', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(190, 178, 160);
+  doc.text(L.section, ml, y, { charSpace: 1.8 });
+  y += 8;
+
+  // Three equal question blocks
+  const bottomReserve = 36;
+  const totalSpace = H - bottomReserve - y;
+  const blockH = totalSpace / 3;
+  const questions = [d.q1, d.q2, d.q3];
+  const numerals  = ['I.', 'II.', 'III.'];
+
+  questions.forEach((q, i) => {
+    const bTop = y + i * blockH;
+
+    // Numeral
+    doc.setFont('times', 'italic');
+    doc.setFontSize(8);
+    doc.setTextColor(195, 158, 95);
+    doc.text(numerals[i], ml, bTop);
+
+    // Question
+    doc.setFont('times', 'normal');
+    doc.setFontSize(11);
+    doc.setTextColor(48, 44, 38);
+    const qLines = doc.splitTextToSize(q, contentW - 10);
+    const textH  = qLines.length * 6;
+
+    // Accent line
+    doc.setDrawColor(195, 172, 135);
+    doc.setLineWidth(0.7);
+    doc.line(ml + 6, bTop - 3.5, ml + 6, bTop - 3.5 + textH + 1);
+
+    doc.text(qLines, ml + 11, bTop);
+
+    // "Deine Antwort" label
+    const labelY = bTop + textH + 5;
+    doc.setFont('times', 'italic');
+    doc.setFontSize(7);
+    doc.setTextColor(210, 200, 182);
+    doc.text('Deine Antwort', ml + 11, labelY);
+
+    // Open writing area (light border, no lines inside)
+    const writeTop = labelY + 3;
+    const writeEnd = bTop + blockH - 4;
+    const writeH   = writeEnd - writeTop;
+    if (writeH > 5) {
+      doc.setDrawColor(232, 224, 210);
+      doc.setLineWidth(0.1);
+      doc.rect(ml + 11, writeTop, contentW - 11, writeH);
+    }
+
+    // Separator
+    if (i < 2) {
+      doc.setDrawColor(220, 208, 190);
+      doc.setLineWidth(0.15);
+      doc.line(ml, bTop + blockH - 1, W - mr, bTop + blockH - 1);
+    }
+  });
+
+  // Bottom rule
+  const bRule = H - bottomReserve + 2;
+  doc.setDrawColor(195, 178, 152);
+  doc.setLineWidth(0.3);
+  doc.line(ml, bRule, W - mr, bRule);
+
+  // Quote
+  doc.setFont('times', 'italic');
+  doc.setFontSize(8);
+  doc.setTextColor(158, 144, 122);
+  const quoteLines = doc.splitTextToSize(`»${d.quote.text}«`, contentW - 8);
+  doc.text(quoteLines, W / 2, bRule + 6, { align: 'center' });
+
+  doc.setFont('times', 'normal');
+  doc.setFontSize(7);
+  doc.setTextColor(185, 170, 148);
+  doc.text(`— ${d.quote.author}`, W / 2, bRule + 6 + quoteLines.length * 4.2 + 2, { align: 'center' });
+
+  // Very bottom rule
+  doc.setDrawColor(195, 178, 152);
+  doc.setLineWidth(0.3);
+  doc.line(ml, H - 11, W - mr, H - 11);
+
+  const fname = `Journal_${L.tag}_${d.dateStr.replace(/\. /g, '-').replace(/ /g, '_')}.pdf`;
+  doc.save(fname);
+}
+
+/* ── INIT ──────────────────────────────────────────────────────────────── */
+currentData = generateData('morning');
+render(currentData);
+</script>
+
+</body>
+</html>
